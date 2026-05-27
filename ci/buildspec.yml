@@ -1,0 +1,23 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.11
+    commands:
+      - python --version
+      - python -m pip install -U pip
+      - pip install -e "services/demo_api[dev]"
+  pre_build:
+    commands:
+      - ruff --version
+      - ruff check services/demo_api
+      - pytest -q services/demo_api
+  build:
+    commands:
+      - echo "Build completed (dry)."
+
+artifacts:
+  files:
+    - "**/*"
+  base-directory: "."

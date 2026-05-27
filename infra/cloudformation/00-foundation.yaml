@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  aws-cloud-ops-forge - Foundation (KMS + baseline IAM). Dry template for labs.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: aws-cloud-ops-forge
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedPattern: "^[a-z0-9-]+$"
+
+Resources:
+  ArtifactBucketKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: !Sub "${ProjectName}/${EnvironmentName} KMS key for S3 artifacts/logs"
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAccountRootAdmin
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+
+  ArtifactBucketKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub "alias/${ProjectName}/${EnvironmentName}/s3"
+      TargetKeyId: !Ref ArtifactBucketKey
+
+  RdsKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: !Sub "${ProjectName}/${EnvironmentName} KMS key for RDS"
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAccountRootAdmin
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+
+  RdsKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub "alias/${ProjectName}/${EnvironmentName}/rds"
+      TargetKeyId: !Ref RdsKey
+
+  AppEc2Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-${EnvironmentName}-app-ec2"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy
+      Policies:
+        - PolicyName: app-read-ssm-params
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                  - ssm:GetParameters
+                  - ssm:GetParametersByPath
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ProjectName}/${EnvironmentName}/*"
+
+  AppEc2InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref AppEc2Role
+
+Outputs:
+  ArtifactBucketKeyArn:
+    Value: !GetAtt ArtifactBucketKey.Arn
+  RdsKeyArn:
+    Value: !GetAtt RdsKey.Arn
+  AppEc2RoleArn:
+    Value: !GetAtt AppEc2Role.Arn
+  AppEc2InstanceProfileName:
+    Value: !Ref AppEc2InstanceProfile
+

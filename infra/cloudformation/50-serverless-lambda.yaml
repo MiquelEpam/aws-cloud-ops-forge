@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: aws-cloud-ops-forge - Serverless (S3 event -> Lambda processor)
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: aws-cloud-ops-forge
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedPattern: "^[a-z0-9-]+$"
+  DataBucketName:
+    Type: String
+    Description: S3 bucket name from 20-storage output
+
+Resources:
+  ProcessorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/${ProjectName}/${EnvironmentName}/lambda/s3-processor"
+      RetentionInDays: 30
+
+  ProcessorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-${EnvironmentName}-lambda-s3-processor"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: lambda-logging
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt ProcessorLogGroup.Arn
+        - PolicyName: read-s3-objects
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${DataBucketName}/*"
+
+  S3ProcessorFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${EnvironmentName}-s3-processor"
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt ProcessorRole.Arn
+      Timeout: 10
+      Environment:
+        Variables:
+          PROJECT_NAME: !Ref ProjectName
+          ENVIRONMENT_NAME: !Ref EnvironmentName
+      Code:
+        ZipFile: |
+          import json
+          import os
+
+          def handler(event, context):
+              # Dry/demo handler: emits the received event.
+              return {
+                  "statusCode": 200,
+                  "body": json.dumps({
+                      "project": os.getenv("PROJECT_NAME"),
+                      "env": os.getenv("ENVIRONMENT_NAME"),
+                      "records": len(event.get("Records", [])),
+                  }),
+              }
+
+Outputs:
+  S3ProcessorFunctionArn:
+    Value: !GetAtt S3ProcessorFunction.Arn
+

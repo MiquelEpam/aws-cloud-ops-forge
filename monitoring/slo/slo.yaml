@@ -1,0 +1,24 @@
+service: demo-health
+owner: sre-demo
+
+slis:
+  availability:
+    description: "Percentage of successful requests (2xx/3xx)."
+    source: "newrelic"
+    nrql: "FROM Transaction SELECT percentage(count(*), WHERE httpResponseCode LIKE '2%' OR httpResponseCode LIKE '3%') SINCE 30 minutes ago"
+  latency_p95_ms:
+    description: "95th percentile latency in ms."
+    source: "newrelic"
+    nrql: "FROM Transaction SELECT percentile(duration*1000, 95) SINCE 30 minutes ago"
+
+slos:
+  availability_30d:
+    sli: availability
+    objective: 99.9
+    window: 30d
+  latency_30d:
+    sli: latency_p95_ms
+    objective: 500
+    window: 30d
+    comparator: "<="
+

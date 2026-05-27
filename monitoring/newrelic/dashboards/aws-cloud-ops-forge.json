@@ -1,0 +1,38 @@
+{
+  "name": "aws-cloud-ops-forge (SRE demo)",
+  "description": "Dashboard provisioned via New Relic API by bootstrap script.",
+  "pages": [
+    {
+      "name": "Golden signals",
+      "widgets": [
+        {
+          "visualization": "billboard",
+          "title": "Error rate (example)",
+          "layout": { "row": 1, "column": 1, "width": 4, "height": 3 },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "SELECT percentage(count(*), WHERE error IS true) FROM Transaction SINCE 30 minutes ago"
+              }
+            ]
+          }
+        },
+        {
+          "visualization": "line_chart",
+          "title": "Latency p95 (example)",
+          "layout": { "row": 1, "column": 5, "width": 8, "height": 3 },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "SELECT percentile(duration, 95) FROM Transaction SINCE 30 minutes ago TIMESERIES"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
+

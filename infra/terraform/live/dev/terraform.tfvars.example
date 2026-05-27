@@ -1,0 +1,22 @@
+aws_region = "eu-west-1"
+
+project     = "aws-cloud-ops-forge"
+environment = "dev"
+
+tags = {
+  Owner = "miquel"
+}
+
+vpc_cidr = "10.0.0.0/16"
+
+# Allowlist CIDRs to access internal Kibana/Elasticsearch ALB listeners.
+# Typically your VPN/corp CIDR, or keep empty and access via bastion/SSM.
+elk_allowed_ingress_cidrs = []
+
+# Store your Opsgenie API key as SecureString in SSM, e.g.:
+# aws ssm put-parameter --name "/aws-cloud-ops-forge/dev/opsgenie/api_key" --type "SecureString" --value "REDACTED"
+opsgenie_api_key_ssm_param_name = "/aws-cloud-ops-forge/dev/opsgenie/api_key"
+opsgenie_region                 = "eu"
+opsgenie_team                   = "sre-demo"
+opsgenie_priority               = "P3"
+

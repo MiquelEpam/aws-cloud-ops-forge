@@ -1,0 +1,26 @@
+name: terraform-validate
+
+on:
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/terraform-validate.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform/live/dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.6.6"
+      - name: terraform fmt (check)
+        run: terraform fmt -check -recursive
+      - name: terraform init
+        run: terraform init -input=false
+      - name: terraform validate
+        run: terraform validate
+
